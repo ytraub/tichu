@@ -211,15 +211,16 @@ class Game:
             entity.hand.remove(card)
 
     def queue_bot_play(self) -> None:
-        for entity in self.entities:
-            if not isinstance(entity, Bot):
-                continue
+        entity = self.get_entity_at_move()
 
-            self.message_queue.append(Message(entity.get_id(), entity.do_play(self)))
+        if not isinstance(entity, Bot):
+            return
+
+        self.message_queue.append(Message(entity.get_id(), entity.do_play(self)))
 
     def queue_bot_schupfen(self) -> None:
         for entity in self.entities:
-            if not isinstance(entity, Bot) or entity.get_has_schupfed():
+            if (not isinstance(entity, Bot)) or entity.get_has_schupfed() is True:
                 continue
 
             self.message_queue.append(
@@ -246,7 +247,7 @@ class Game:
             case GameState.SCHUPFEN:
                 if message.payload.get("schupfen"):
                     # Makes sure player can not resubmit schupfen when waiting for others
-                    if entity.get_has_schupfed():
+                    if entity.get_schupfen() is not None:
                         return
                         # raise AlreadySchupfedException()
 
@@ -256,8 +257,6 @@ class Game:
                     for _, card_id in schupfen.items():
                         if not card_id in entity_hand:
                             raise CardsNotOnHandException()
-                        
-                    print(entity.id, schupfen)
 
                     entity.set_schupfen(message.payload.get("schupfen"))
                     entity.set_has_schupfed(True)
@@ -354,7 +353,7 @@ class Game:
             )
 
         def is_schupfen_over() -> bool:
-            return all((entity.get_has_schupfed()) for entity in self.entities)
+            return all((entity.get_schupfen() is not None) for entity in self.entities)
 
         while True:
             match self.game_state:
@@ -373,18 +372,17 @@ class Game:
 
                     if is_schupfen_over():
                         self.schupf()
+                        self.set_starter()
                         self.game_state = GameState.PLAYING
 
                 case GameState.PLAYING:
-                    self.set_starter()
+                    self.queue_bot_play()
 
                     for entity in self.entities:
                         try:
                             await entity.send_state(self.state())
                         except websockets.ConnectionClosed:
                             self.remove_entity(entity)
-
-                    self.queue_bot_play()
 
             await self.handle_ws_in()
             await self.handle_ws_out()

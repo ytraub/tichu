@@ -151,8 +151,10 @@ class RandomBot(Bot):
         mate_id = game.teams[self.team_key][mate_entity_key]
         left_id = game.teams[opposing_team_key][left_entity_key]
         right_id = game.teams[opposing_team_key][right_entity_key]
-        
+
         cards = random.sample(self.hand, 3)
+
+        self.has_schupfed = True
 
         return {
             "schupfen": {
