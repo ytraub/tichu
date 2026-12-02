@@ -188,19 +188,13 @@ class LowerBot(Bot):
         if can_pass and not legal:
             return {"pass": True}
 
-        best_hand: list[str] = []
-        best_score = None
-
-        for combination in legal:
-            v = []
-            for card_id in combination:
-                v.append(CARD_MAP[card_id].value)
-
-            score = sum(v) / len(v)
-
-            if best_score is None or best_score > score:
-                best_score = score
-                best_hand = combination
+        best_hand = max(
+            legal,
+            key=lambda combination: (
+                len(combination),
+                -sum(CARD_MAP[c].value for c in combination) / len(combination),
+            ),
+        )
 
         return {"played_cards": best_hand}
 
