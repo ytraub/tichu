@@ -13,6 +13,7 @@ from utils import (
     WrongCombinationException,
     LowCombinationException,
 )
+from cards import CARD_MAP
 
 
 class Entity:
@@ -165,8 +166,8 @@ class RandomBot(Bot):
         }
 
 
-""" class LowerBot(Bot):
-    def choose_action(self, state: Any, game) -> dict[str, Any] | None:
+class LowerBot(Bot):
+    def do_play(self, game) -> dict[str, Any] | None:
         legal: list[list[str]] = []
 
         for size in range(1, len(self.hand) + 1):
@@ -190,19 +191,53 @@ class RandomBot(Bot):
         best_hand: list[str] = []
         best_score = None
 
-        for h in legal:
-            values = []
-            for cid in h:
-                values.append[CARD_MAP[cid].value]
+        for combination in legal:
+            v = []
+            for card_id in combination:
+                v.append(CARD_MAP[card_id].value)
 
-            score = (max(values), sum(values))
+            score = sum(v) / len(v)
+
             if best_score is None or best_score > score:
                 best_score = score
-                best_hand = h
+                best_hand = combination
 
         return {"played_cards": best_hand}
 
+    def do_schupfen(self, game) -> dict[str, Any] | None:
+        mate_entity_key = "a" if self.entity_key == "b" else "b"
+        opposing_team_key = "a" if self.team_key == "b" else "b"
 
+        left_entity_key = (
+            ("b" if self.team_key == "a" else "a")
+            if self.entity_key == "a"
+            else ("a" if self.team_key == "a" else "b")
+        )
+
+        right_entity_key = (
+            ("a" if self.team_key == "a" else "b")
+            if self.entity_key == "a"
+            else ("b" if self.team_key == "a" else "a")
+        )
+
+        mate_id = game.teams[self.team_key][mate_entity_key]
+        left_id = game.teams[opposing_team_key][left_entity_key]
+        right_id = game.teams[opposing_team_key][right_entity_key]
+
+        cards = random.sample(self.hand, 3)
+
+        self.has_schupfed = True
+
+        return {
+            "schupfen": {
+                mate_id: cards[0],
+                left_id: cards[1],
+                right_id: cards[2],
+            }
+        }
+
+
+"""
 class NeatBot(Bot):
     def choose_action(self, game) -> dict[str, Any]:
         return {"pass": True}
