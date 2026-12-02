@@ -219,7 +219,7 @@ class Game:
 
     def queue_bot_schupfen(self) -> None:
         for entity in self.entities:
-            if not isinstance(entity, Bot):
+            if not isinstance(entity, Bot) or entity.get_has_schupfed():
                 continue
 
             self.message_queue.append(
@@ -246,7 +246,7 @@ class Game:
             case GameState.SCHUPFEN:
                 if message.payload.get("schupfen"):
                     # Makes sure player can not resubmit schupfen when waiting for others
-                    if entity.get_schupfen() is not None:
+                    if entity.get_has_schupfed():
                         return
                         # raise AlreadySchupfedException()
 
@@ -256,8 +256,11 @@ class Game:
                     for _, card_id in schupfen.items():
                         if not card_id in entity_hand:
                             raise CardsNotOnHandException()
+                        
+                    print(entity.id, schupfen)
 
                     entity.set_schupfen(message.payload.get("schupfen"))
+                    entity.set_has_schupfed(True)
 
             case GameState.PLAYING:
                 # Only continue if player is at move
@@ -313,7 +316,6 @@ class Game:
             raise CardsNotOnHandException()
 
         card = sender_hand.pop(sender_hand.index(card_id))
-
         reciever = self.get_entity_by_id(reciever_id)
 
         if not reciever:
@@ -324,8 +326,6 @@ class Game:
     def schupf(self) -> None:
         for entity in self.entities:
             schupfen = entity.get_schupfen()
-            
-            print(schupfen)
 
             if schupfen is None:
                 # This shouldn't happen
@@ -353,17 +353,8 @@ class Game:
                 entity.get_ready() is True for entity in self.entities
             )
 
-        def have_players_schupfed() -> bool:
-            return all(
-               (entity.get_schupfen() is not None) or isinstance(entity, Bot)
-                for entity in self.entities
-            )
-
         def is_schupfen_over() -> bool:
-            return all(
-               (entity.get_schupfen() is not None)
-                for entity in self.entities
-            )
+            return all((entity.get_has_schupfed()) for entity in self.entities)
 
         while True:
             match self.game_state:
@@ -378,9 +369,8 @@ class Game:
                         self.game_state = GameState.SCHUPFEN
 
                 case GameState.SCHUPFEN:
-                    if have_players_schupfed():
-                        self.queue_bot_schupfen()
-                    
+                    self.queue_bot_schupfen()
+
                     if is_schupfen_over():
                         self.schupf()
                         self.game_state = GameState.PLAYING

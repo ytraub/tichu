@@ -148,7 +148,7 @@ class Game {
         this.leftOpponentPublicState = null;
         this.rightOpponentPublicState = null;
 
-        const { team_key: selfTeamKey, entity_key: selfPlayerKey } = this.entityKeys;
+        const { team_key: selfTeamKey, player_key: selfPlayerKey } = this.entityKeys;
 
         const matePlayerKey = selfPlayerKey === "a" ? "b" : "a";
         const opponentTeamKey = selfTeamKey === "a" ? "b" : "a";
@@ -160,7 +160,7 @@ class Game {
         const rightOpponentPlayerKey = selfPlayerKey === "a"
             ? (selfTeamKey === "a" ? "a" : "b")
             : (selfTeamKey === "a" ? "b" : "a");
-
+            
         for (const entity of entities) {
             const { team_key, entity_key } = entity;
 

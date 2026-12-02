@@ -19,16 +19,18 @@ class Entity:
     id: str
     hand: list[str]
     ready: bool = False
+    has_schupfed: bool = False
 
     schupfen: dict | None = None
 
     team_key: str
     entity_key: str
 
-    def __init__(self, id, hand, ready) -> None:
+    def __init__(self, id, hand, ready, has_schupfed) -> None:
         self.id = id
         self.hand = hand
         self.ready = ready
+        self.has_schupfed = has_schupfed
 
     def get_id(self) -> str:
         return self.id
@@ -53,6 +55,9 @@ class Entity:
     def has_mahong(self) -> bool:
         return "mahong" in self.hand
 
+    def get_has_schupfed(self) -> bool:
+        return self.has_schupfed
+
     def get_private_state(self) -> dict[str, Any]:
         return {"hand": self.hand, "schupfen": self.schupfen}
 
@@ -61,6 +66,9 @@ class Entity:
 
     def set_schupfen(self, state: dict) -> None:
         self.schupfen = state
+
+    def set_has_schupfed(self, state: bool) -> None:
+        self.has_schupfed = state
 
     def set_hand(self, cardIds: list[str]) -> None:
         self.hand = cardIds
@@ -77,7 +85,7 @@ class Player(Entity):
     client: websockets.ServerConnection
 
     def __init__(self, client: websockets.ServerConnection) -> None:
-        super().__init__(str(uuid.uuid4()), [], False)
+        super().__init__(str(uuid.uuid4()), [], False, False)
         self.client = client
 
     async def send_state(self, game_state: Any) -> None:
@@ -91,7 +99,7 @@ class Player(Entity):
 
 class Bot(Entity):
     def __init__(self) -> None:
-        super().__init__(str(uuid.uuid4()), [], True)
+        super().__init__(str(uuid.uuid4()), [], True, False)
 
     def do_schupfen(self, game) -> dict[str, Any] | None:
         return {"schupfen": {}}
@@ -125,11 +133,7 @@ class RandomBot(Bot):
         return {"played_cards": random.choice(legal)}
 
     def do_schupfen(self, game) -> dict[str, Any] | None:
-        if self.schupfen is not None:
-            return
-
         mate_entity_key = "a" if self.entity_key == "b" else "b"
-
         opposing_team_key = "a" if self.team_key == "b" else "b"
 
         left_entity_key = (
@@ -147,7 +151,7 @@ class RandomBot(Bot):
         mate_id = game.teams[self.team_key][mate_entity_key]
         left_id = game.teams[opposing_team_key][left_entity_key]
         right_id = game.teams[opposing_team_key][right_entity_key]
-
+        
         cards = random.sample(self.hand, 3)
 
         return {
