@@ -167,7 +167,7 @@ class Game:
 
         self.remove_entity_from_team(entity.id)
 
-    def next_turn(self) -> None:
+    def next_player(self) -> None:
         if self.continous_pass_count == 3:
             self.continous_pass_count = 0
             self.current_combination = None
@@ -226,9 +226,16 @@ class Game:
             self.message_queue.append(
                 Message(entity.get_id(), entity.do_schupfen(self))
             )
-    
-    def is_current_combination_dog(self) -> bool:
-        return isinstance(self.current_combination, Single) and self.current_combination.card.card_id == "dog"
+
+    def handle_dog(self) -> None:
+        if (
+            not isinstance(self.current_combination, Single)
+            or self.current_combination.card.card_id != "dog"
+        ):
+            return
+
+        self.move_count += 1
+        self.current_combination = None
 
     async def handle_ws_in(self) -> None:
         if not len(self.message_queue):
@@ -278,17 +285,18 @@ class Game:
                         return
                     except CardsNotOnHandException:
                         return
-                    
-                    self.is_current_combination_dog()
+
+                    # Go to teammate
+                    self.handle_dog()
 
                     # Go to the next player
                     self.continous_pass_count = 0
-                    self.next_turn()
+                    self.next_player()
 
                 if message.payload.get("pass"):
                     if message.payload.get("pass") is True:
                         self.continous_pass_count += 1
-                        self.next_turn()
+                        self.next_player()
 
     async def handle_ws_out(self) -> None:
         for entity in self.entities:
