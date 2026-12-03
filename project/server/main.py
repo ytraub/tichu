@@ -8,7 +8,7 @@ import logging
 from typing import Any
 
 from cards import CARD_MAP
-from combinations import card_ids_to_combination, Combination
+from combinations import card_ids_to_combination, Combination, Single
 from utils import (
     Message,
     GameState,
@@ -226,6 +226,9 @@ class Game:
             self.message_queue.append(
                 Message(entity.get_id(), entity.do_schupfen(self))
             )
+    
+    def is_current_combination_dog(self) -> bool:
+        return isinstance(self.current_combination, Single) and self.current_combination.card.card_id == "dog"
 
     async def handle_ws_in(self) -> None:
         if not len(self.message_queue):
@@ -275,6 +278,8 @@ class Game:
                         return
                     except CardsNotOnHandException:
                         return
+                    
+                    self.is_current_combination_dog()
 
                     # Go to the next player
                     self.continous_pass_count = 0
