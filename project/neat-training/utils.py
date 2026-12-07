@@ -57,6 +57,8 @@ class LowCombinationException(CombinationException):
 class GameOverException(Exception):
     pass
 
+class OddPlayerCountException(Exception):
+    pass
 
 def list_subtraction(input: list[Any], negative: list[Any]) -> list[Any]:
     return [x for x in input if x not in negative]
