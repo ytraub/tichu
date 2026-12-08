@@ -54,11 +54,7 @@ class TichuCore:
         self.current_seat: int = self.schupfen_queue[0][0]
         self.current_schupfen_seat: int = self.schupfen_queue[0][0]
 
-       # self.teams: list[tuple[int, int]] = [
-       #     (seat, (seat + self.player_count // 2) % self.player_count)
-        #    for seat in range(self.player_count // 2)
-       # ] # player 1, player 2
-
+        self.team_score: dict[int, int] = {team: 0 for team in range(self.player_count // 2)} # team, score
         self.scores: dict[int, int] = {seat: 0 for seat in range(self.player_count)} # seat, score
 
         self.current_combination: Combination = None
@@ -85,8 +81,11 @@ class TichuCore:
             "finished_seats": self.finished_seats
          }
 
-    def get_partner(self, seat: int):
+    def get_partner(self, seat: int) -> int:
         return (seat + self.player_count // 2) % self.player_count
+
+    def get_team(self, seat: int) -> int:
+        return seat % (self.player_count // 2)
 
     def legal_actions(self) -> list[tuple[Action, list[str] | None]]:
             if self.game_state == GameState.GAMEOVER:
@@ -204,11 +203,11 @@ class TichuCore:
         # Action Play
 
         combo = self.can_play_combination(self.hands[self.current_seat], card_ids)
+        
+        self.current_combination = combo
 
         if self.current_combination is not None:
             self.stack.append(self.current_combination)
-        
-        self.current_combination = combo
 
         for card in card_ids:
             self.hands[self.current_seat].remove(card)
@@ -248,7 +247,8 @@ class TichuCore:
                     self.current_seat = seat
 
                     self.scores[seat] += score
-                    core_logger.info(f"Scores: {self.scores}")
+                    self.team_score[self.get_team(seat)] += score
+                    core_logger.info(f"Scores: {self.team_score}")
 
                     return seat
 
@@ -276,7 +276,8 @@ class TichuCore:
                     self.current_seat = seat
 
                     self.scores[seat] += score
-                    core_logger.info(f"Scores: {self.scores}")
+                    self.team_score[self.get_team(seat)] += score
+                    core_logger.info(f"Scores: {self.team_score}")
 
                     return seat
 
@@ -284,19 +285,19 @@ class TichuCore:
             seat = (self.current_seat + i) % self.player_count
             if seat not in self.finished_seats:
                 self.current_seat = seat
-                return seat
+                return seat        
     
     def is_game_over(self) -> bool:
         # If last player
         if len(self.active_seats()) <= 1:
             if self.active_seats():
                 self.finished_seats.append(self.active_seats()[0])
-            core_logger.info("Gameover")
+            core_logger.info(f"Gameover: Winning team: {max(self.team_score, key=self.team_score.get)}")
             return True
 
         # Team Vicrtory
         if len(self.finished_seats) == 2 and self.get_partner(self.finished_seats[0]) == self.finished_seats[1] :
-            core_logger.info("Gameover: Team Victory")
+            core_logger.info(f"Gameover: Team Victory ({self.finished_seats[0]} | {self.finished_seats[1]})")
             return True
 
         return False
