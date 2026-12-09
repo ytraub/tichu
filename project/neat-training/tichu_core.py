@@ -16,18 +16,18 @@ from utils import (
     OddPlayerCountException,
 )
 
-core_logger = logging.getLogger("tichu_core")
-core_logger.setLevel(logging.INFO)
-core_logger.propagate = False
+#core_logger = logging.getLogger("tichu_core").disabled = True
+##core_logger.setLevel(logging.INFO)
+##core_logger.propagate = False
 
-handler = logging.FileHandler("tichu_core.log", mode="w")
-handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
+#handler = logging.FileHandler("tichu_core.log", mode="w")
+#handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
 
-core_logger.addHandler(handler)
+##core_logger.addHandler(handler)
 
 class TichuCore:
     def __init__(self, player_count: int):
-        core_logger.info("Initializing")
+        #core_logger.info("Initializing")
 
         self.game_state: GameState = GameState.INIT
         self.player_count = player_count
@@ -35,7 +35,7 @@ class TichuCore:
         if self.player_count % 2 != 0:
             raise OddPlayerCountException
 
-        core_logger.info(f"{self.player_count} Players")
+        #core_logger.info(f"{self.player_count} Players")
 
         # Shuffle deck and generate hands
         deck = list(CARD_MAP)
@@ -44,7 +44,7 @@ class TichuCore:
         hand_size = len(deck) // self.player_count
         self.hands = [deck[i : i + hand_size] for i in range(0, len(deck), hand_size)]
 
-        core_logger.info(f"Hands: {self.hands}")
+        #core_logger.info(f"Hands: {self.hands}")
 
         self.game_state = GameState.SCHUPFEN
         self.schupfen_queue = list(itertools.permutations(range(self.player_count), 2)) # sender, receiver
@@ -88,33 +88,35 @@ class TichuCore:
         return seat % (self.player_count // 2)
 
     def legal_actions(self) -> list[tuple[Action, list[str] | None]]:
-            if self.game_state == GameState.GAMEOVER:
-                return []
+        if self.game_state == GameState.GAMEOVER:
+            return []
 
-            seat = self.current_seat
-            hand = self.hands[seat]
-    
-            if self.game_state == GameState.SCHUPFEN:
-                return [(Action.SCHUPFEN, c) for c in self.hands[self.current_schupfen_seat]]
-    
-            actions: list[tuple[Action, list[str] | None]] = []
-            if self.current_combination is not None:
-                actions.append((Action.PASS, None))
+        if self.game_state == GameState.SCHUPFEN:
+            return [(Action.SCHUPFEN, c) for c in self.hands[self.current_schupfen_seat]]
 
-            for size in range(1, len(hand) + 1):
-                for ids in itertools.combinations(hand, size):
-                    try:
-                        self.can_play_combination(hand, ids)
-                    except (
-                        InvalidCombinationException,
-                        WrongCombinationException,
-                        LowCombinationException,
-                        CardsNotOnHandException,
-                    ):
-                        continue
-                    actions.append((Action.PLAY, ids))
+        hand = self.hands[self.current_seat]
+        cur = self.current_combination
+        last = self.stack[-1] if self.stack else None
 
-            return actions
+        actions = []
+        if cur is not None:
+            actions.append((Action.PASS, None))
+            sizes = (len(cur.json()),)
+            cur_type = type(cur)
+        else:
+            sizes = range(1, len(hand) + 1)
+            cur_type = None
+
+        for size in sizes:
+            for ids in itertools.combinations(hand, size):
+                combo = card_ids_to_combination(ids)
+                if combo is None:
+                    continue
+                if cur is not None and (type(combo) is not cur_type or not combo.beats(cur, last)):
+                    continue
+                actions.append((Action.PLAY, ids))
+
+        return actions
 
     def active_seats(self) -> list[int]:
         active = []
@@ -166,7 +168,7 @@ class TichuCore:
 
         self.incoming_schupfen.append([ self.schupfen_queue[self.schupfen_index][1], card_id ])
 
-        core_logger.info(f"(SCHUPFEN): sender: {self.current_schupfen_seat} -> receiver: {self.schupfen_queue[self.schupfen_index][1]} | card: {card_id}")
+        #core_logger.info(f"(SCHUPFEN): sender: {self.current_schupfen_seat} -> receiver: {self.schupfen_queue[self.schupfen_index][1]} | card: {card_id}")
 
         self.schupfen_index += 1
 
@@ -180,7 +182,7 @@ class TichuCore:
             for i in range(self.player_count):
                 if "mahong" in self.hands[i]:
                     self.current_seat = i
-                    core_logger.info(f"Mahong found at seat: {i}")
+                    #core_logger.info(f"Mahong found at seat: {i}")
                     
             return
         
@@ -190,7 +192,7 @@ class TichuCore:
     def perform_play(self, action: tuple[Action, list[str] | None]):
         action_type, card_ids = action
 
-        core_logger.info(f"Played action by {self.current_seat} | action_type: {action_type} | cards: {card_ids}")
+        #core_logger.info(f"Played action by {self.current_seat} | action_type: {action_type} | cards: {card_ids}")
         
         if action_type == Action.PASS:
             if self.current_combination is None:
@@ -248,7 +250,7 @@ class TichuCore:
 
                     self.scores[seat] += score
                     self.team_score[self.get_team(seat)] += score
-                    core_logger.info(f"Scores: {self.team_score}")
+                    #core_logger.info(f"Scores: {self.team_score}")
 
                     return seat
 
@@ -277,7 +279,7 @@ class TichuCore:
 
                     self.scores[seat] += score
                     self.team_score[self.get_team(seat)] += score
-                    core_logger.info(f"Scores: {self.team_score}")
+                    #core_logger.info(f"Scores: {self.team_score}")
 
                     return seat
 
@@ -292,12 +294,12 @@ class TichuCore:
         if len(self.active_seats()) <= 1:
             if self.active_seats():
                 self.finished_seats.append(self.active_seats()[0])
-            core_logger.info(f"Gameover: Winning team: {max(self.team_score, key=self.team_score.get)}")
+            #core_logger.info(f"Gameover: Winning team: {max(self.team_score, key=self.team_score.get)}")
             return True
 
         # Team Vicrtory
         if len(self.finished_seats) == 2 and self.get_partner(self.finished_seats[0]) == self.finished_seats[1] :
-            core_logger.info(f"Gameover: Team Victory ({self.finished_seats[0]} | {self.finished_seats[1]})")
+            #core_logger.info(f"Gameover: Team Victory ({self.finished_seats[0]} | {self.finished_seats[1]})")
             return True
 
         return False
