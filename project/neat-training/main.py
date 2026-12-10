@@ -29,7 +29,7 @@ NUM_INPUTS = N_CARDS * 3 + 12
 NUM_OUTPUTS = N_CARDS + 1
 PASS_OUT = N_CARDS
  
-GAMES_PER_GENOME = 4
+GAMES_PER_GENOME = 16
 MAX_STEPS = 500
  
 def acting_seat(core: TichuCore) -> int:
@@ -82,8 +82,25 @@ def choose_action(net, core, seat, played, legal):
             best, best_score = (action, payload), score
     return best
  
- 
-def play_game(nets: dict):
+RANKS = {"2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9,
+         "10": 10, "j": 11, "q": 12, "k": 13, "a": 14}
+
+def card_rank(cid: str) -> int:
+    if cid == "dog": return 0
+    if cid == "mahong": return 1
+    if cid == "phoenix": return 15
+    if cid == "dragon": return 16
+    return RANKS.get(cid.split("_")[-1], 8)
+
+def lowest_action(legal):
+    if legal[0][0] == Action.SCHUPFEN:                       # give away the lowest card
+        return min(legal, key=lambda a: card_rank(a[1]))
+    plays = [a for a in legal if a[0] == Action.PLAY]
+    if plays:                                                # lowest top card, then fewest cards
+        return min(plays, key=lambda a: (max(card_rank(c) for c in a[1]), len(a[1])))
+    return legal[0]                                          # only PASS is possible
+
+def play_game(nets: dict, opp: str = "random"):
     core = TichuCore(PLAYERS)
     played: set = set()
     steps = 0
@@ -101,7 +118,7 @@ def play_game(nets: dict):
         if seat in nets:
             action = choose_action(nets[seat], core, seat, played, legal)
         else:
-            action = random.choice(legal)
+            action = lowest_action(legal) if opp == "lowest" else random.choice(legal)
  
         try:
             core.perform(action)
@@ -132,16 +149,34 @@ def game_fitness(core, completed, my_seats=(0, 2)):
     my_team = core.get_team(my_seats[0])
     other_team = 1 - my_team
     f += (core.team_score[my_team] - core.team_score[other_team]) / 200.0
+
+    shed = sum(14 - len(core.hands[s]) for s in my_seats) / (14 * len(my_seats))
+    f += 0.5 * shed
+
     return f
  
  
-def eval_genome(genome, config):
+def eval_genome(genome, config, gen=0):
     net = neat.nn.FeedForwardNetwork.create(genome, config)
     total = 0.0
-    for _ in range(GAMES_PER_GENOME):
-        core, ok = play_game({0: net, 2: net})
+    for i in range(GAMES_PER_GENOME):
+        random.seed(gen * 1000 + i)          # same hands for all genomes
+        core, ok = play_game({0: net, 2: net}, opp="lowest") # if i % 2 == 0 else "random"
         total += game_fitness(core, ok)
     return total / GAMES_PER_GENOME
+
+
+def make_evaluator(workers):
+    pool = multiprocessing.Pool(workers)
+    state = {"gen": 0}
+
+    def evaluate(genomes, config):
+        fits = pool.starmap(eval_genome, [(g, config, state["gen"]) for _, g in genomes])
+        for (_, g), f in zip(genomes, fits):
+            g.fitness = f
+        state["gen"] += 1
+
+    return evaluate
  
  
 def load_config(path):
@@ -167,9 +202,8 @@ def train(args):
     pop.add_reporter(neat.StatisticsReporter())
     pop.add_reporter(neat.Checkpointer(10, filename_prefix="neat-checkpoint-"))
  
-    evaluator = neat.ParallelEvaluator(args.workers, eval_genome)
-    winner = pop.run(evaluator.evaluate, args.generations)
- 
+    winner = pop.run(make_evaluator(args.workers), args.generations)
+
     with open("winner.pkl", "wb") as f:
         pickle.dump((winner, config), f)
     print("Saved best genome to winner.pkl")
@@ -182,7 +216,7 @@ def evaluate(args):
  
     first_out = one_two = lost_1_2 = broken = 0
     for _ in range(args.games):
-        core, ok = play_game({0: net, 2: net})
+        core, ok = play_game({0: net, 2: net}, args.opp)
         if not ok:
             broken += 1
             continue
@@ -212,6 +246,7 @@ if __name__ == "__main__":
     e = sub.add_parser("eval")
     e.add_argument("--genome", default="winner.pkl")
     e.add_argument("--games", type=int, default=100)
+    e.add_argument("--opp", type=str, default="random")
     e.set_defaults(fn=evaluate)
  
     args = p.parse_args()
