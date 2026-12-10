@@ -3,6 +3,9 @@ import websockets
 import uuid
 import random
 
+import pickle
+import neat
+
 from itertools import combinations
 from typing import Any
 
@@ -231,8 +234,124 @@ class LowerBot(Bot):
         }
 
 
-"""
+CARD_IDS = list(CARD_MAP)
+CARD_INDEX = {c: i for i, c in enumerate(CARD_IDS)}
+N_CARDS = len(CARD_IDS)
+NUM_INPUTS = N_CARDS * 3 + 12
+PASS_OUT = N_CARDS
+
 class NeatBot(Bot):
-    def choose_action(self, game) -> dict[str, Any]:
-        return {"pass": True}
- """
+    def __init__(self, model_path: str = "winner.pkl") -> None:
+        super().__init__()
+        with open(model_path, "rb") as f:
+            genome, config = pickle.load(f)
+        self.net = neat.nn.FeedForwardNetwork.create(genome, config)
+
+    def _encode(self, game, is_schupfen: bool = False, receiver_offset: int = 0) -> list[float]:
+        x = [0.0] * NUM_INPUTS
+
+        # 1. My hand
+        for c in self.hand:
+            x[CARD_INDEX[c]] = 1.0
+
+        # 2. Current combination on table
+        if game.current_combination is not None:
+            for c in game.current_combination.json():
+                x[N_CARDS + CARD_INDEX[c]] = 1.0
+
+        # 3. Played cards (adjust attribute name if your `game` tracks discarded/played cards)
+        played = getattr(game, "played_cards", set())
+        for c in played:
+            x[2 * N_CARDS + CARD_INDEX[c]] = 1.0
+
+        # 4. Other players' hand sizes & finished states (in seat order)
+        # Note: Ensure `other_entities` is ordered: [next_player, teammate, prev_player]
+        o = 3 * N_CARDS
+        other_entities = self._get_ordered_others(game)
+        for k, other in enumerate(other_entities):
+            x[o + k] = len(other.hand) / 14.0
+            x[o + 3 + k] = 1.0 if len(other.hand) == 0 else 0.0
+        o += 6
+
+        # 5. Game state flags
+        if is_schupfen:
+            x[o] = 1.0
+            x[o + receiver_offset] = 1.0
+        x[o + 4] = 1.0 if game.current_combination is not None else 0.0
+        x[o + 5] = getattr(game, "pass_count", 0) / 3.0
+
+        return x
+
+    def _get_ordered_others(self, game) -> list[Entity]:
+        """Returns [right/next opponent, teammate, left/prev opponent] to match training seat order."""
+        mate_key = "a" if self.entity_key == "b" else "b"
+        opp_team = "a" if self.team_key == "b" else "b"
+        right_key = ("a" if self.team_key == "a" else "b") if self.entity_key == "a" else ("b" if self.team_key == "a" else "a")
+        left_key = "b" if right_key == "a" else "a"
+
+        # Adjust lookup depending on whether game.entities/players maps ID -> Entity
+        ordered_ids = [
+            game.teams[opp_team][right_key],
+            game.teams[self.team_key][mate_key],
+            game.teams[opp_team][left_key],
+        ]
+        return [game.get_entity_by_id(pid) for pid in ordered_ids]
+
+    def do_schupfen(self, game) -> dict[str, Any]:
+        mate_key = "a" if self.entity_key == "b" else "b"
+        opp_team = "a" if self.team_key == "b" else "b"
+        right_key = ("a" if self.team_key == "a" else "b") if self.entity_key == "a" else ("b" if self.team_key == "a" else "a")
+        left_key = "b" if right_key == "a" else "a"
+
+        targets = [
+            (game.teams[opp_team][right_key], 1),  # +1 seat
+            (game.teams[self.team_key][mate_key], 2),  # +2 seat (teammate)
+            (game.teams[opp_team][left_key], 3),   # +3 seat
+        ]
+
+        available = list(self.hand)
+        schupfen_map = {}
+
+        for target_id, offset in targets:
+            out = self.net.activate(self._encode(game, is_schupfen=True, receiver_offset=offset))
+            best_card = max(available, key=lambda c: out[CARD_INDEX[c]])
+            schupfen_map[target_id] = best_card
+            available.remove(best_card)
+
+        self.has_schupfed = True
+        return {"schupfen": schupfen_map}
+
+    def do_play(self, game) -> dict[str, Any]:
+        legal: list[list[str]] = []
+        for size in range(1, len(self.hand) + 1):
+            for ids in combinations(self.hand, size):
+                try:
+                    game.can_play(self.hand, list(ids))
+                    legal.append(list(ids))
+                except (
+                    InvalidCombinationException,
+                    WrongCombinationException,
+                    LowCombinationException,
+                    CardsNotOnHandException,
+                ):
+                    continue
+
+        out = self.net.activate(self._encode(game, is_schupfen=False))
+
+        best_move = None
+        best_score = float("-inf")
+
+        # Score passing if legal
+        if game.current_combination is not None:
+            best_move = {"pass": True}
+            best_score = out[PASS_OUT]
+
+        # Score all legal card combinations
+        for combo in legal:
+            score = sum(out[CARD_INDEX[c]] for c in combo)
+            if score > best_score:
+                best_score = score
+                best_move = {"played_cards": combo}
+
+        return best_move or {"pass": True}
+
