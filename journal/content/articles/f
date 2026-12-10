@@ -1,0 +1,31 @@
+Title: Verbesserung des Rechercheberichts
+Date: 2026-12-10 22:43
+Authors: Luka
+Category: Arbeitsjournal
+Tags: Recherchebericht
+Slug: 10-12-2026
+
+## Arbeitsschritte
+
+- Luka: Verbesserung des Abschnittes "2. Grundlagen"
+- Luka: Verbesserung des Abschnittes "3. Mensch gegen Computer: Bekannte Beispiele"
+
+## Inhalte und Erkenntnisse
+
+Ich habe die Abschnitte «Grundlagen» und «Mensch gegen Computer» überarbeitet. 
+Im Grundlagenteil habe ich anhand von Schach und Poker erklärt, wie sich Spiele mit vollständiger und unvollständiger Information unterscheiden. 
+Beim Vergleich der drei Programme wurde mir klar, wie unterschiedlich eine KI ihre Spielzüge auswählen kann. 
+Deep Blue berechnete beim Schach viele Zugfolgen im Voraus, während AlphaGo aus menschlichen Partien und aus Spielen gegen sich selbst lernte. 
+Libratus musste beim Poker entscheiden, ob sich ein Einsatz lohnte, obwohl die Karten des Gegners verdeckt waren. 
+Für unser Tichu-Projekt fand ich Poker deshalb besonders interessant. 
+Unser Bot muss ebenfalls mit verdeckten Karten umgehen und zusätzlich einschätzen, wann es seinem Partner hilft, wenn er passt.
+
+## Rückblick und Analyse
+
+Die Spielregeln zu erklären fiel mir leichter als zu beschreiben, wie ein Bot seine Züge auswählt. 
+Beim Poker wurde mir klar, dass Libratus auch einschätzen muss, welche Karten der Gegner haben könnte. 
+Bei unseren Testspielen möchte ich darauf achten, ob der Tichu-Bot erkennt, wann es sinnvoll ist, dem Partner den Stich zu überlassen.
+
+## Ziele für die nächsten Tage
+
+- Recherchebericht fertigstellen
