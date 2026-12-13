@@ -4,8 +4,6 @@ SITEURL = "https://ytraub.github.io/tichu/"
 
 PATH = "content"
 
-STATIC_PATHS = ["images", "static"]
-
 TIMEZONE = "Europe/Rome"
 
 DEFAULT_LANG = "German"
