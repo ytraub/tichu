@@ -46,18 +46,18 @@ Zum Schluss lassen wir die verschiedenen Bots gegeneinander antreten und sammeln
 
 ## Zeitplan
 
-| Woche | Ziel |
-|---|---|
-| 1 | Beginn mit Tichu Spiel |
-| 2 | Interview Partner finden, Arbeitsjournal aufstellen, Vertrag fertig |
-| 3 | Herbstferien |
-| 4 | Herbstferien |
-| 5 | Herbstferien |
-| 6 | Herbstferien |
-| 7 | Tichu Spiel entwickeln, recherche |
-| 8 | Tichu Spiel entwickeln, recherche, Interview Planung |
-| 9 | Interview führen |
-| 10 | Tichu Spiel entwickeln, Erste Bots entwickeln, Recherche Bericht anfangen |
-| 11 | Tichu Spiel fertig, Matura Präsentationen anschauen |
-| 12 | Entwickeln und Trainieren vom NEAT-Bot |
-| 13 | Produkt fertigstellen, Planung Präsentation |
+| Woche | Ziel                                                                      |
+| ----- | ------------------------------------------------------------------------- |
+| 1     | Beginn mit Tichu Spiel                                                    |
+| 2     | Interview Partner finden, Arbeitsjournal aufstellen, Vertrag fertig       |
+| 3     | Herbstferien                                                              |
+| 4     | Herbstferien                                                              |
+| 5     | Herbstferien                                                              |
+| 6     | Herbstferien                                                              |
+| 7     | Tichu Spiel entwickeln, recherche                                         |
+| 8     | Tichu Spiel entwickeln, recherche, Interview Planung                      |
+| 9     | Interview führen                                                          |
+| 10    | Tichu Spiel entwickeln, Erste Bots entwickeln, Recherche Bericht anfangen |
+| 11    | Tichu Spiel fertig, Matura Präsentationen anschauen                       |
+| 12    | Entwickeln und Trainieren vom NEAT-Bot                                    |
+| 13    | Produkt fertigstellen, Planung Präsentation                               |
