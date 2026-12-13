@@ -36,6 +36,4 @@ DEFAULT_PAGINATION = False
 
 THEME = "./themes/dev-random"
 
-
-SITEURL = ""
 RELATIVE_URLS = True
