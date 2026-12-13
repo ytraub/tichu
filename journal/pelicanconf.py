@@ -1,12 +1,14 @@
-AUTHOR = 'Jakub, Luka and Yaron'
-SITENAME = 'Projektjournal Tichu Bot'
-SITEURL = ""
+AUTHOR = "Jakub, Luka and Yaron"
+SITENAME = "Projektjournal Tichu Bot"
+SITEURL = "https://ytraub.github.io/tichu/"
 
 PATH = "content"
 
-TIMEZONE = 'Europe/Rome'
+STATIC_PATHS = ["images", "static"]
 
-DEFAULT_LANG = 'German'
+TIMEZONE = "Europe/Rome"
+
+DEFAULT_LANG = "German"
 
 # Feed generation is usually not desired when developing
 FEED_ALL_ATOM = None
@@ -37,5 +39,5 @@ DEFAULT_PAGINATION = False
 THEME = "./themes/dev-random"
 
 
-SITEURL = ''
+SITEURL = ""
 RELATIVE_URLS = True
