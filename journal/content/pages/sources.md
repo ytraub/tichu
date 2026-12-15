@@ -36,6 +36,6 @@ Nicht verwendet.
 
 ### D. Journalistische Recherche
 
-| Quelle                                         | Inhalt / Verwendung                                             | Relevant? / Verlässlich? |
-| ---------------------------------------------- | --------------------------------------------------------------- | ------------------------ |
-| Tichu-Schweizermeister Josias Ribi (Interview) | Spielstrategien und Vorgehensweise bei der Eintwicklung vom Bot | Ja / Ja                  |
+| Quelle                                                                          | Inhalt / Verwendung                                             | Relevant? / Verlässlich? |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------ |
+| [Tichu-Schweizermeister Josias Ribi - Interview]({filename}/pages/interview.md) | Spielstrategien und Vorgehensweise bei der Eintwicklung vom Bot | Ja / Ja                  |
