@@ -4,7 +4,7 @@ Author: Jakub, Luka, Yaron
 Tags: Rechercheprotokoll, Tichu
 Slug: sources
 
-## Rechercheprotokoll
+## Suchstrategien
 
 ### A. Bibliothekskataloge und E-Books
 

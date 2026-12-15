@@ -42,7 +42,7 @@ jobs:
         run: |
           rm -rf ../_site
           pelican content -s publishconf.py -o ../_site
-          ls -la
+          ls -la ..
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
